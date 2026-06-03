@@ -15,6 +15,8 @@ actor Logger {
         let dateString = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         logFileURL = logsDirectory.appendingPathComponent("claudemeter-\(dateString).log")
 
+        Logger.pruneOldLogs(in: logsDirectory, keeping: 10)
+
         dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
 
@@ -56,5 +58,26 @@ actor Logger {
 
     nonisolated func getLogFilePath() -> String {
         return logFileURL.path
+    }
+
+    // Delete old log files, keeping only the most recent `count` ones.
+    private static func pruneOldLogs(in directory: URL, keeping count: Int) {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: .skipsHiddenFiles
+        ) else { return }
+
+        let logs = files
+            .filter { $0.pathExtension == "log" }
+            .sorted {
+                let lhs = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                let rhs = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                return lhs > rhs
+            }
+
+        for log in logs.dropFirst(count) {
+            try? FileManager.default.removeItem(at: log)
+        }
     }
 }
