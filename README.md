@@ -15,7 +15,8 @@
 </p>
 
 > ✅ **No API keys required** — ClaudeMeter reads usage from your Claude account session (desktop or browser).  
-> ❌ **This is not a tool for the Claude API**.
+> ❌ **This is not a tool for the Claude API**.  
+> ℹ️ **Claude app and Claude Code share one quota** — Anthropic reports a single usage pool for both, so ClaudeMeter shows your combined session and weekly limits.
 
 ## Features
 
@@ -105,7 +106,10 @@ To manually retrieve session details:
 
 ### Dropdown Menu Includes
 
-- Current usage + reset timer
+- Current session (5-hour) usage + reset timer
+- Weekly "all models" usage + reset timer
+- Weekly Opus / Sonnet usage (when your plan has separate caps)
+- Usage credits (when pay-as-you-go is enabled)
 - Refresh (Cmd+R)
 - Launch at Login
 - Settings (Cmd+,)
