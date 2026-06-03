@@ -14,7 +14,7 @@ class MenuBarManager: NSObject {
     private let logger = Logger.shared
 
     // App version
-    nonisolated private let appVersion = "1.2.3"
+    nonisolated private let appVersion = "1.3.0"
 
     // Auto-detection retry tracking
     private var lastAutoDetectionAttempt: Date?
@@ -283,33 +283,47 @@ class MenuBarManager: NSObject {
         }
     }
 
+    /// Adds a single disabled menu line like "Weekly · all models: 6% · resets in 18h".
+    /// No-op when the period is nil so unavailable limits simply don't appear.
+    private func addUsageItem(label: String, period: UsagePeriod?) {
+        guard let period = period else { return }
+        var title = "\(label): \(Int(period.utilization))% used"
+        if period.resetsAt != nil {
+            title += " · resets in \(period.timeUntilReset)"
+        }
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        menu.addItem(item)
+    }
+
     private func updateMenu() {
         menu.removeAllItems()
 
         if let usage = usageData, settings != nil {
-            // Current session section
-            if let fiveHour = usage.fiveHour {
-                let headerItem = NSMenuItem(title: "Claude Usage", action: nil, keyEquivalent: "")
-                headerItem.isEnabled = false
-                menu.addItem(headerItem)
+            // Usage section. Claude app and Claude Code share these limits —
+            // the API reports a single quota for both surfaces.
+            let headerItem = NSMenuItem(title: "Claude Usage", action: nil, keyEquivalent: "")
+            headerItem.isEnabled = false
+            menu.addItem(headerItem)
 
-                menu.addItem(NSMenuItem.separator())
+            menu.addItem(NSMenuItem.separator())
 
-                let percentageItem = NSMenuItem(title: "Current Session: \(Int(fiveHour.utilization))% used", action: nil, keyEquivalent: "")
-                percentageItem.isEnabled = false
-                menu.addItem(percentageItem)
+            // Limit lines auto-hide when the API returns null for that bucket
+            // (e.g. Opus/Sonnet weekly caps only exist on Max plans).
+            addUsageItem(label: "Current Session", period: usage.fiveHour)
+            addUsageItem(label: "Weekly · all models", period: usage.sevenDay)
+            addUsageItem(label: "Weekly · Opus", period: usage.sevenDayOpus)
+            addUsageItem(label: "Weekly · Sonnet", period: usage.sevenDaySonnet)
 
-                // Only show reset time if it's available
-                if fiveHour.resetsAt != nil {
-                    let resetItem = NSMenuItem(title: "Resets in: \(fiveHour.timeUntilReset)", action: nil, keyEquivalent: "")
-                    resetItem.isEnabled = false
-                    menu.addItem(resetItem)
-                }
-
-                let lastUpdated = NSMenuItem(title: "Last updated: just now", action: nil, keyEquivalent: "")
-                lastUpdated.isEnabled = false
-                menu.addItem(lastUpdated)
+            if let creditsText = usage.extraUsage?.displayText {
+                let creditsItem = NSMenuItem(title: "Usage Credits: \(creditsText)", action: nil, keyEquivalent: "")
+                creditsItem.isEnabled = false
+                menu.addItem(creditsItem)
             }
+
+            let lastUpdated = NSMenuItem(title: "Last updated: just now", action: nil, keyEquivalent: "")
+            lastUpdated.isEnabled = false
+            menu.addItem(lastUpdated)
 
             menu.addItem(NSMenuItem.separator())
 
