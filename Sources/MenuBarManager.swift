@@ -13,8 +13,13 @@ class MenuBarManager: NSObject {
     private var settingsWindowController: SettingsWindowController?
     private let logger = Logger.shared
 
+    // Whether the dropdown is currently open. Rebuilding the menu while it's
+    // open repositions it (visible layout shift), so we defer rebuilds until
+    // it closes — see refreshUsage() and menuDidClose(_:).
+    private var isMenuOpen = false
+
     // App version
-    nonisolated private let appVersion = "1.3.0"
+    nonisolated private let appVersion = "1.3.1"
 
     // Auto-detection retry tracking
     private var lastAutoDetectionAttempt: Date?
@@ -190,8 +195,12 @@ class MenuBarManager: NSObject {
                 }
             }
 
-            // Update menu and icon after data is fetched
-            updateMenu()
+            // Update menu and icon after data is fetched. Skip the rebuild
+            // while the menu is open to avoid a layout shift; menuDidClose
+            // rebuilds with the latest data once the user dismisses it.
+            if !isMenuOpen {
+                updateMenu()
+            }
 
             if let percentage = usageData?.fiveHour?.utilization {
                 await logger.log("Usage: \(percentage)%", level: .debug)
@@ -491,9 +500,16 @@ class MenuBarManager: NSObject {
 
 extension MenuBarManager: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
-        // Don't call refreshUsage here - it causes layout shifts
-        // The menu is already up-to-date from the periodic refresh
-        // Only log for debugging purposes
+        // The menu is already up-to-date from the periodic refresh. We don't
+        // refresh or rebuild here — both cause layout shifts while it's open.
+        isMenuOpen = true
         Task { await logger.log("Menu opened", level: .debug) }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
+        // Apply any data that arrived while the menu was open (rebuilds were
+        // deferred to avoid shifting the open menu).
+        updateMenu()
     }
 }
