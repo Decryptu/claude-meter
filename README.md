@@ -4,6 +4,9 @@
 
 <h1 align="center">ClaudeMeter</h1>
 
+> [!WARNING]
+> **This project is deprecated and no longer maintained.** Development continues in **[quota-bar](https://github.com/Decryptu/quota-bar)**. Please use it instead.
+
 <p align="center">
   A native macOS menu bar app that shows your <strong>Claude app usage</strong> in real-time with <strong>Smart Quota Refresh</strong> to minimize wait times — works with the Claude desktop app or claude.ai in your browser.
   <br/><br/>
